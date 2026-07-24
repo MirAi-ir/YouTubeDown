@@ -1,0 +1,33 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environment
+venv/
+.venv/
+
+# Build
+build/
+dist/
+
+# PyInstaller
+*.spec
+
+# IDE
+.vscode/
+.idea/
+
+# Downloads
+downloads/
+
+# Logs
+*.log
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
