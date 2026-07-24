@@ -1,7 +1,10 @@
 import os
 import yt_dlp
 
-from settings import DOWNLOAD_DIR, FFMPEG_PATH
+from settings import DOWNLOAD_DIR
+
+
+FFMPEG_PATH = r"C:\ffmpeg\bin"
 
 
 class Downloader:
@@ -13,94 +16,144 @@ class Downloader:
 
 
 
-    def download(self, url, quality, callback):
+    def download(
+        self,
+        url,
+        format_id,
+        callback
+    ):
 
 
         def progress_hook(data):
 
+
             if data["status"] == "downloading":
 
-                percent = data.get(
-                    "_percent_str",
-                    ""
+
+                downloaded = data.get(
+                    "downloaded_bytes",
+                    0
                 )
+
+
+                total = (
+                    data.get("total_bytes")
+                    or
+                    data.get("total_bytes_estimate")
+                    or 0
+                )
+
+
+                percent = 0
+
+
+                if total:
+
+                    percent = downloaded / total
+
+
 
                 speed = data.get(
-                    "_speed_str",
-                    ""
+                    "speed"
                 )
 
-                callback(
-                    f"Downloading {percent} | {speed}"
+
+                eta = data.get(
+                    "eta"
                 )
+
+
+                callback({
+
+                    "type":
+                    "progress",
+
+                    "percent":
+                    percent,
+
+                    "speed":
+                    f"{speed / 1024 / 1024:.2f} MB/s"
+                    if speed else "",
+
+                    "eta":
+                    eta if eta else ""
+
+                })
+
 
 
             elif data["status"] == "finished":
 
-                callback(
+
+                callback({
+
+                    "type":
+                    "finished",
+
+                    "message":
                     "Download completed ✓"
-                )
+
+                })
 
 
 
         options = {
 
-            "outtmpl": os.path.join(
+
+            "format":
+            format_id,
+
+
+            "outtmpl":
+            os.path.join(
                 self.output_path,
                 "%(title)s.%(ext)s"
             ),
 
-            "progress_hooks": [
+
+            "ffmpeg_location":
+            FFMPEG_PATH,
+
+
+            "merge_output_format":
+            "mp4",
+
+
+            "progress_hooks":
+            [
                 progress_hook
             ],
 
-            "noplaylist": True,
 
-            "ffmpeg_location": FFMPEG_PATH,
+            # جلوگیری از خطاهای 403
+            "http_headers":
+            {
+                "User-Agent":
+                "Mozilla/5.0"
+            },
+
+
+            # تلاش مجدد
+            "retries":
+            10,
+
+
+            "fragment_retries":
+            10,
+
+
+            "continuedl":
+            True,
 
         }
 
 
 
-        if quality == "MP3 Audio":
-
-            options.update({
-
-                "format":
-                    "bestaudio/best",
-
-
-                "postprocessors":
-                [
-                    {
-                        "key":
-                        "FFmpegExtractAudio",
-
-                        "preferredcodec":
-                        "mp3",
-
-                        "preferredquality":
-                        "192",
-                    }
-                ]
-
-            })
-
-
-        else:
-
-            # فعلاً برای تست پایدار
-            # بدون نیاز به merge
-
-            options["format"] = (
-                "best"
-            )
-
-
-
         try:
 
+
             with yt_dlp.YoutubeDL(options) as ydl:
+
 
                 ydl.download(
                     [
@@ -109,8 +162,16 @@ class Downloader:
                 )
 
 
-        except Exception as error:
 
-            callback(
-                f"Error: {error}"
-            )
+        except Exception as e:
+
+
+            callback({
+
+                "type":
+                "error",
+
+                "message":
+                str(e)
+
+            })
